@@ -36,6 +36,8 @@ use OpenTelemetry\SemConv\Attributes\UserAgentAttributes;
  */
 final class TransactionSpanTest extends ComponentTestCaseBase
 {
+    private const USER_AGENT_HEADER_VALUE = 'otel-php-distro-component-test/1.0';
+
     public static function isTransactionSpanEnabled(?bool $transactionSpanEnabled, ?bool $transactionSpanEnabledCli): bool
     {
         return self::isMainAppCodeHostHttp()
@@ -94,6 +96,9 @@ final class TransactionSpanTest extends ComponentTestCaseBase
             AppCodeTarget::asRouted([__CLASS__, 'appCodeSetsHowFinished']),
             function (AppCodeRequestParams $appCodeRequestParams) use ($appCodeRequestArgs): void {
                 $appCodeRequestParams->setAppCodeRequestArgs($appCodeRequestArgs);
+                if ($appCodeRequestParams instanceof HttpAppCodeRequestParams) {
+                    $appCodeRequestParams->extraHeaders['User-Agent'] = self::USER_AGENT_HEADER_VALUE;
+                }
             }
         );
 
@@ -120,6 +125,7 @@ final class TransactionSpanTest extends ComponentTestCaseBase
                     UrlAttributes::URL_FULL => UrlUtil::buildFullUrl($expectedRootSpanUrlParts),
                     UrlAttributes::URL_PATH => $expectedRootSpanUrlParts->path,
                     UrlAttributes::URL_SCHEME => $expectedRootSpanUrlParts->scheme,
+                    UserAgentAttributes::USER_AGENT_ORIGINAL => self::USER_AGENT_HEADER_VALUE,
                 ],
             );
         } else {
